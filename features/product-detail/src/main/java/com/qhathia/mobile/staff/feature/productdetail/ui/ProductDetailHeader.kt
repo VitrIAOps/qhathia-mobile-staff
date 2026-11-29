@@ -25,6 +25,8 @@ internal fun ProductDetailHeader(
     onBack: () -> Unit,
     onOpenOrderRequests: () -> Unit,
     modifier: Modifier = Modifier,
+    /** False while Solicitudes is off (`ORDER_REQUESTS`): no bell. */
+    showBell: Boolean,
     bellEnabled: Boolean = true,
     backEnabled: Boolean = true,
     compact: Boolean = false,
@@ -53,7 +55,7 @@ internal fun ProductDetailHeader(
                 .padding(horizontal = Dimens.SpaceXs),
         )
         // Opens Solicitudes, like the bells on Inicio and Mi perfil.
-        IconButton(onClick = onOpenOrderRequests, enabled = bellEnabled) {
+        if (showBell) IconButton(onClick = onOpenOrderRequests, enabled = bellEnabled) {
             Icon(
                 imageVector = Icons.Outlined.Notifications,
                 contentDescription = stringResource(R.string.detail_bell_cd),

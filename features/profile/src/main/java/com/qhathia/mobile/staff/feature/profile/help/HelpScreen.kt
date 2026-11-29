@@ -26,6 +26,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,39 +58,64 @@ import com.qhathia.mobile.staff.core.ui.theme.QhathiaColors
 import com.qhathia.mobile.staff.core.ui.theme.QhathiaTheme
 import com.qhathia.mobile.staff.feature.profile.R
 
-private data class Faq(@param:StringRes val question: Int, @param:StringRes val answer: Int)
-
-private val Faqs = listOf(
-    Faq(R.string.help_faq_link_tablet_q, R.string.help_faq_link_tablet_a),
-    Faq(R.string.help_faq_ai_suggestions_q, R.string.help_faq_ai_suggestions_a),
-    Faq(R.string.help_faq_offline_q, R.string.help_faq_offline_a),
-    Faq(R.string.help_faq_prices_q, R.string.help_faq_prices_a),
+/**
+ * [devicesOnly] entries send the merchant to Dispositivos (`DEVICES`), so they are listed only while
+ * that flag is on.
+ */
+private data class Faq(
+    @param:StringRes val question: Int,
+    @param:StringRes val answer: Int,
+    val devicesOnly: Boolean = false,
 )
 
+private val Faqs = listOf(
+    Faq(R.string.help_faq_link_tablet_q, R.string.help_faq_link_tablet_a, devicesOnly = true),
+    Faq(R.string.help_faq_ai_suggestions_q, R.string.help_faq_ai_suggestions_a),
+    Faq(R.string.help_faq_offline_q, R.string.help_faq_offline_a),
+    Faq(R.string.help_faq_prices_q, R.string.help_faq_prices_a, devicesOnly = true),
+)
+
+/** The guide that starts with the tablet; listed only while `DEVICES` is on. */
+private val TabletFirstStepsGuide = R.string.help_guide_first_steps
+
 private val Guides = listOf(
-    R.string.help_guide_first_steps,
+    TabletFirstStepsGuide,
     R.string.help_guide_combos,
     R.string.help_guide_sales_report,
 )
 
 /**
- * Ayuda. Its content is local and static — the backend serves no FAQ, guides or terms — so it has no
- * ViewModel: the only state is which questions are expanded.
+ * Ayuda. Its content is local and static — the backend serves no FAQ, guides or terms. The only state
+ * from outside is whether Dispositivos is on, which [HelpViewModel] reads from the feature flag; the
+ * only state of its own is which questions are expanded.
  */
 @Composable
-fun HelpScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun HelpScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: HelpViewModel = hiltViewModel(),
+) {
     val context = LocalContext.current
     val isPreview = LocalInspectionMode.current
     val versionName = remember(context) { if (isPreview) "2.4.1" else context.appVersionName() }
-    HelpContent(versionName = versionName, onBack = onBack, modifier = modifier)
+    val devicesEnabled by viewModel.devicesEnabled.collectAsStateWithLifecycle()
+    HelpContent(
+        versionName = versionName,
+        devicesEnabled = devicesEnabled,
+        onBack = onBack,
+        modifier = modifier,
+    )
 }
 
 @Composable
 fun HelpContent(
     versionName: String?,
+    devicesEnabled: Boolean,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val faqs = Faqs.filter { !it.devicesOnly || devicesEnabled }
+    val guides = Guides.filter { it != TabletFirstStepsGuide || devicesEnabled }
     Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         QhathiaGradientTopBar(title = stringResource(R.string.help_title), onBack = onBack)
         Column(
@@ -99,17 +126,17 @@ fun HelpContent(
             verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg),
         ) {
             QhathiaSettingsSection(title = stringResource(R.string.help_faq_title)) {
-                Faqs.forEachIndexed { index, faq ->
-                    FaqItem(faq = faq, showDivider = index < Faqs.lastIndex)
+                faqs.forEachIndexed { index, faq ->
+                    FaqItem(faq = faq, showDivider = index < faqs.lastIndex)
                 }
             }
             QhathiaSettingsSection(title = stringResource(R.string.help_guides_title)) {
-                Guides.forEachIndexed { index, guide ->
+                guides.forEachIndexed { index, guide ->
                     QhathiaNavigationRow(
                         title = stringResource(guide),
                         onClick = null,
                         comingSoon = true,
-                        showDivider = index < Guides.lastIndex,
+                        showDivider = index < guides.lastIndex,
                     )
                 }
             }
@@ -207,6 +234,6 @@ private fun Context.appVersionName(): String? = runCatching {
 @Composable
 private fun HelpContentPreview() {
     QhathiaTheme {
-        HelpContent(versionName = "2.4.1", onBack = {})
+        HelpContent(versionName = "2.4.1", devicesEnabled = true, onBack = {})
     }
 }

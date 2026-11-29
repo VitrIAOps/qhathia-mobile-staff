@@ -48,6 +48,8 @@ internal object ProfileHubPreviewData {
         subscription = LoadState.Loaded(subscription),
         alertCounts = AlertCounts(active = 6, total = 7),
         tablets = TabletCounts(linked = 2, connected = 1),
+        showOrderRequestsBell = true,
+        showDevices = true,
         now = now,
     )
 }

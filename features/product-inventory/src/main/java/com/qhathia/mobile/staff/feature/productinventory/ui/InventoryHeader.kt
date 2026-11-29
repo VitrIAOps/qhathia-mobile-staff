@@ -54,13 +54,15 @@ import com.qhathia.mobile.staff.feature.productinventory.R
 internal fun InventoryHeader(
     searchQuery: String,
     onSearch: (String) -> Unit,
+    /** False while Solicitudes is off (`ORDER_REQUESTS`): no bell. */
+    showBell: Boolean,
     onOpenOrderRequests: () -> Unit,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
     filters: @Composable () -> Unit = {},
 ) {
     if (compact) {
-        CompactInventoryHeader(searchQuery, onSearch, onOpenOrderRequests, filters, modifier)
+        CompactInventoryHeader(searchQuery, onSearch, showBell, onOpenOrderRequests, filters, modifier)
         return
     }
     Column(
@@ -86,7 +88,7 @@ internal fun InventoryHeader(
                 modifier = Modifier.weight(1f),
             )
             // Opens Solicitudes, like the bells on Inicio and Mi perfil.
-            IconButton(onClick = onOpenOrderRequests) {
+            if (showBell) IconButton(onClick = onOpenOrderRequests) {
                 Icon(
                     imageVector = Icons.Outlined.Notifications,
                     contentDescription = stringResource(R.string.inventory_bell_cd),
@@ -110,6 +112,7 @@ internal fun InventoryHeader(
 private fun CompactInventoryHeader(
     searchQuery: String,
     onSearch: (String) -> Unit,
+    showBell: Boolean,
     onOpenOrderRequests: () -> Unit,
     filters: @Composable () -> Unit,
     modifier: Modifier = Modifier,
@@ -132,7 +135,7 @@ private fun CompactInventoryHeader(
     ) {
         InventorySearchField(query = searchQuery, onQueryChange = onSearch, modifier = Modifier.weight(1f))
         filters()
-        IconButton(onClick = onOpenOrderRequests) {
+        if (showBell) IconButton(onClick = onOpenOrderRequests) {
             Icon(
                 imageVector = Icons.Outlined.Notifications,
                 contentDescription = stringResource(R.string.inventory_bell_cd),
@@ -211,6 +214,6 @@ internal fun InventorySearchField(
 @Composable
 private fun InventoryHeaderCompactPreview() {
     com.qhathia.mobile.staff.core.ui.theme.QhathiaTheme {
-        InventoryHeader(searchQuery = "", onSearch = {}, onOpenOrderRequests = {}, compact = true)
+        InventoryHeader(searchQuery = "", onSearch = {}, showBell = true, onOpenOrderRequests = {}, compact = true)
     }
 }

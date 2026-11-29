@@ -3,7 +3,9 @@ package com.qhathia.mobile.staff.feature.profile.hub
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qhathia.mobile.staff.core.domain.model.UserRole
+import com.qhathia.mobile.staff.core.domain.model.FeatureFlag
 import com.qhathia.mobile.staff.core.domain.usecase.GetDevicesUseCase
+import com.qhathia.mobile.staff.core.domain.usecase.ObserveFeatureFlagUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.GetNotificationPreferencesUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.GetSubscriptionUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.GetUserProfileUseCase
@@ -21,6 +23,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
@@ -47,6 +51,7 @@ class ProfileHubViewModel @Inject constructor(
     private val getDevicesUseCase: GetDevicesUseCase,
     private val logoutUseCase: LogoutUseCase,
     private val clock: Clock,
+    observeFeatureFlagUseCase: ObserveFeatureFlagUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProfileHubUiState(now = clock.instant()))
@@ -57,6 +62,15 @@ class ProfileHubViewModel @Inject constructor(
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
     val uiEffect: SharedFlow<ProfileHubUiEffect> = _uiEffect.asSharedFlow()
+
+    init {
+        observeFeatureFlagUseCase(FeatureFlag.ORDER_REQUESTS)
+            .onEach { enabled -> _uiState.update { it.copy(showOrderRequestsBell = enabled) } }
+            .launchIn(viewModelScope)
+        observeFeatureFlagUseCase(FeatureFlag.DEVICES)
+            .onEach { enabled -> _uiState.update { it.copy(showDevices = enabled) } }
+            .launchIn(viewModelScope)
+    }
 
     private var refreshJob: Job? = null
     private var lastRefreshedAt: Instant? = null
@@ -110,7 +124,8 @@ class ProfileHubViewModel @Inject constructor(
                 add(launch { loadAlertCounts() })
                 if (_uiState.value.canManageStore) {
                     add(launch { loadSubscription() })
-                    add(launch { loadTabletCounts() })
+                    // No tablet request while Dispositivos is off (`DEVICES`).
+                    if (_uiState.value.showDevices) add(launch { loadTabletCounts() })
                 }
             }
             jobs.forEach { it.join() }

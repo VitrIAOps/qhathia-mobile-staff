@@ -40,6 +40,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.BufferOverflow
+import com.qhathia.mobile.staff.core.domain.model.FeatureFlag
+import com.qhathia.mobile.staff.core.domain.usecase.ObserveFeatureFlagUseCase
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -75,6 +79,7 @@ class ProductDetailViewModel @Inject constructor(
     private val removeProductDiscountUseCase: RemoveProductDiscountUseCase,
     private val deleteProductUseCase: DeleteProductUseCase,
     private val updateProductPhotosUseCase: UpdateProductPhotosUseCase,
+    observeFeatureFlagUseCase: ObserveFeatureFlagUseCase,
 ) : ViewModel() {
 
     private val productId: String = checkNotNull(savedStateHandle[PRODUCT_DETAIL_ARG_ID]) {
@@ -92,6 +97,9 @@ class ProductDetailViewModel @Inject constructor(
 
     init {
         load()
+        observeFeatureFlagUseCase(FeatureFlag.ORDER_REQUESTS)
+            .onEach { enabled -> _uiState.update { it.copy(showOrderRequestsBell = enabled) } }
+            .launchIn(viewModelScope)
     }
 
     fun onEvent(event: ProductDetailUiEvent) {

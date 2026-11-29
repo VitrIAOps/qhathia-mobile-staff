@@ -1,7 +1,10 @@
 package com.qhathia.mobile.staff.navigation
 
 import app.cash.turbine.test
+import com.qhathia.mobile.staff.core.domain.model.FeatureFlag
+import com.qhathia.mobile.staff.core.domain.usecase.ObserveFeatureFlagUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.ObservePendingOrderCountUseCase
+import com.qhathia.mobile.staff.core.testing.FakeFeatureFlagRepository
 import com.qhathia.mobile.staff.core.domain.model.OrderPage
 import com.qhathia.mobile.staff.core.domain.usecase.NotifyOrdersChangedUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.RequestShowPendingOrdersUseCase
@@ -38,6 +41,9 @@ class MainShellViewModelTest {
         reconcileOrderNotifications = ReconcileOrderNotificationsUseCase(repository, tray),
         notifyOrdersChanged = NotifyOrdersChangedUseCase(repository),
         requestShowPendingOrders = RequestShowPendingOrdersUseCase(repository),
+        observeFeatureFlag = ObserveFeatureFlagUseCase(
+            FakeFeatureFlagRepository(mapOf(FeatureFlag.ORDER_REQUESTS to true)),
+        ),
     )
 
     @Test

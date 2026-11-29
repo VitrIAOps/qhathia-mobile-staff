@@ -25,6 +25,8 @@ import kotlinx.collections.immutable.persistentListOf
  * while the "Vista previa" dialog is open; it reads the form but never changes it.
  */
 data class ProductRegisterUiState(
+    /** `ORDER_REQUESTS`: the header bell is shown only while Solicitudes is on. */
+    val showOrderRequestsBell: Boolean = false,
     val name: String = "",
     val price: String = "",
     val quantity: String = "",

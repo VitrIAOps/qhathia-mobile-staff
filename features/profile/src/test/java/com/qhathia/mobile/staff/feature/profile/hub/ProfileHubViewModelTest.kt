@@ -1,7 +1,10 @@
 package com.qhathia.mobile.staff.feature.profile.hub
 
 import com.qhathia.mobile.staff.core.testing.FakeAuthTokenCache
+import com.qhathia.mobile.staff.core.domain.model.FeatureFlag
+import com.qhathia.mobile.staff.core.domain.usecase.ObserveFeatureFlagUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.PushRegistrationGate
+import com.qhathia.mobile.staff.core.testing.FakeFeatureFlagRepository
 import app.cash.turbine.test
 import com.qhathia.mobile.staff.core.domain.model.NotificationPreference
 import com.qhathia.mobile.staff.core.domain.model.UserRole
@@ -54,6 +57,7 @@ class ProfileHubViewModelTest {
     private fun createViewModel(
         sessionRepository: FakeSessionRepository = sessions(UserRole.OWNER),
         resumed: Boolean = true,
+        devicesOn: Boolean = true,
     ) = ProfileHubViewModel(
             observeSessionUseCase = ObserveSessionUseCase(sessionRepository),
             getUserProfileUseCase = GetUserProfileUseCase(profiles),
@@ -67,6 +71,11 @@ class ProfileHubViewModelTest {
                 authTokenCache = FakeAuthTokenCache(),
             ),
             clock = clock,
+            observeFeatureFlagUseCase = ObserveFeatureFlagUseCase(
+                FakeFeatureFlagRepository(
+                    mapOf(FeatureFlag.ORDER_REQUESTS to true, FeatureFlag.DEVICES to devicesOn),
+                ),
+            ),
         ).also { if (resumed) it.onEvent(ProfileHubUiEvent.Resumed) }
 
     @Test
@@ -86,6 +95,16 @@ class ProfileHubViewModelTest {
         assertTrue(state.subscription is LoadState.Loaded)
         assertEquals(AlertCounts(active = 2, total = 2), state.alertCounts)
         assertEquals(TabletCounts(linked = 2, connected = 1), state.tablets)
+    }
+
+    @Test
+    fun `with DEVICES off an owner gets no tablet request and no tablet count`() = runTest {
+        val state = createViewModel(devicesOn = false).uiState.value
+
+        assertTrue(state.canManageStore)
+        assertFalse(state.showDevices)
+        assertEquals(0, devices.getDevicesCallCount)
+        assertNull(state.tablets)
     }
 
     @Test

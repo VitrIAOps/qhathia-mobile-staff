@@ -36,6 +36,10 @@ data class ProfileHubUiState(
     val alertCounts: AlertCounts? = null,
     val tablets: TabletCounts? = null,
     val isLogoutConfirmVisible: Boolean = false,
+    /** `ORDER_REQUESTS`: the header bell to Solicitudes. */
+    val showOrderRequestsBell: Boolean = false,
+    /** `DEVICES`: the Dispositivos row, and the tablet counts that feed it. */
+    val showDevices: Boolean = false,
     val now: Instant = Instant.EPOCH,
 ) {
     /** Subscription and device management are OWNER/ADMIN only. */

@@ -16,7 +16,9 @@ import com.qhathia.mobile.staff.core.domain.usecase.OptimizeDescriptionUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.RegisterProductUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.SaveProductDiscountUseCase
 import com.qhathia.mobile.staff.core.ui.component.PhotoPickResult
+import com.qhathia.mobile.staff.core.domain.usecase.ObserveFeatureFlagUseCase
 import com.qhathia.mobile.staff.core.testing.FakeCategoryRepository
+import com.qhathia.mobile.staff.core.testing.FakeFeatureFlagRepository
 import com.qhathia.mobile.staff.core.testing.FakeProductAiRepository
 import com.qhathia.mobile.staff.core.testing.FakeProductDiscountRepository
 import com.qhathia.mobile.staff.core.testing.FakeProductRepository
@@ -67,6 +69,7 @@ class ProductRegisterViewModelTest {
         draftProductFromImageUseCase = DraftProductFromImageUseCase(aiRepository),
         optimizeDescriptionUseCase = OptimizeDescriptionUseCase(aiRepository),
         saveProductDiscountUseCase = SaveProductDiscountUseCase(discountRepository, MutableClock()),
+        observeFeatureFlagUseCase = ObserveFeatureFlagUseCase(FakeFeatureFlagRepository()),
     )
 
     /** Turns the toggle on, types [input] in the dialog's current mode and applies it. */

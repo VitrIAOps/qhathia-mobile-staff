@@ -2,7 +2,9 @@ package com.qhathia.mobile.staff.core.notifications
 
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import com.qhathia.mobile.staff.core.domain.model.FeatureFlag
 import com.qhathia.mobile.staff.core.domain.usecase.GetOrderDetailUseCase
+import com.qhathia.mobile.staff.core.domain.usecase.IsFeatureEnabledUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.HandleOrderPushUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.RegisterPushTokenUseCase
 import dagger.hilt.android.AndroidEntryPoint
@@ -39,12 +41,17 @@ class QhathiaMessagingService : FirebaseMessagingService() {
     @Inject
     lateinit var getOrderDetail: GetOrderDetailUseCase
 
+    @Inject
+    lateinit var isFeatureEnabled: IsFeatureEnabledUseCase
+
     override fun onNewToken(token: String) {
         // Re-register the rotated token. No-ops server-side (401 → fail-open) when no session exists.
         runBlocking { registerPushToken() }
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
+        // Solicitudes is off: an order push from an install that registered earlier is dropped.
+        if (!runBlocking { isFeatureEnabled(FeatureFlag.ORDER_REQUESTS) }) return
         val data = message.data
         presenter.handleOrderPush(
             event = data[KEY_EVENT],

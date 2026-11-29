@@ -134,7 +134,7 @@ private fun ProfileMenu(
             icon = Icons.Outlined.Settings,
             onClick = open(ProfileDestination.SETTINGS),
         )
-        if (uiState.canManageStore) {
+        if (uiState.canManageStore && uiState.showDevices) {
             QhathiaNavigationRow(
                 title = stringResource(R.string.menu_devices_title),
                 subtitle = uiState.tablets?.takeIf { it.linked > 0 }?.let { counts ->
