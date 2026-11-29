@@ -31,6 +31,8 @@ data class HomeUiState(
     /** Demand outside the store's line of business ("También te piden"); no action is offered. */
     val otherRequests: ImmutableList<MissingProductSuggestion> = persistentListOf(),
     val pendingOrderCount: Int = 0,
+    /** `ORDER_REQUESTS`: the bell (and its badge) is shown only while Solicitudes is on. */
+    val showOrderRequestsBell: Boolean = false,
     val isLoading: Boolean = false,
     val isError: Boolean = false,
     val lastUpdatedAt: Instant? = null,

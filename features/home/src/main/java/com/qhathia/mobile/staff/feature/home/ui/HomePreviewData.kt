@@ -80,6 +80,7 @@ internal object HomePreviewData {
         restockProducts = restockProducts,
         otherRequests = otherRequests,
         pendingOrderCount = 2,
+        showOrderRequestsBell = true,
         lastUpdatedAt = generatedAt,
     )
 

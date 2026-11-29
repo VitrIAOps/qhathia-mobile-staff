@@ -5,7 +5,10 @@ import app.cash.turbine.test
 import com.qhathia.mobile.staff.core.domain.model.SalesPeriod
 import com.qhathia.mobile.staff.core.domain.usecase.GetSalesSuggestionsUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.GetSalesSummaryUseCase
+import com.qhathia.mobile.staff.core.domain.model.FeatureFlag
+import com.qhathia.mobile.staff.core.domain.usecase.ObserveFeatureFlagUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.ObservePendingOrderCountUseCase
+import com.qhathia.mobile.staff.core.testing.FakeFeatureFlagRepository
 import com.qhathia.mobile.staff.core.domain.usecase.ObserveSessionUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.RefreshPendingOrderCountUseCase
 import com.qhathia.mobile.staff.core.testing.FakeOrderRepository
@@ -52,6 +55,9 @@ class HomeViewModelTest {
         refreshPendingOrderCountUseCase = RefreshPendingOrderCountUseCase(orders),
         observeSessionUseCase = ObserveSessionUseCase(session),
         observePendingOrderCountUseCase = ObservePendingOrderCountUseCase(orders),
+        observeFeatureFlagUseCase = ObserveFeatureFlagUseCase(
+            FakeFeatureFlagRepository(mapOf(FeatureFlag.ORDER_REQUESTS to true)),
+        ),
     )
 
     @Test

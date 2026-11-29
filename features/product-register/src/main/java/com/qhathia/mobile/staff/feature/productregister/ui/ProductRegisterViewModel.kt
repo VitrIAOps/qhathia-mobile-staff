@@ -28,6 +28,10 @@ import com.qhathia.mobile.staff.feature.productregister.navigation.PRODUCT_REGIS
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.channels.BufferOverflow
+import com.qhathia.mobile.staff.core.domain.model.FeatureFlag
+import com.qhathia.mobile.staff.core.domain.usecase.ObserveFeatureFlagUseCase
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -62,6 +66,7 @@ class ProductRegisterViewModel @Inject constructor(
     private val draftProductFromImageUseCase: DraftProductFromImageUseCase,
     private val optimizeDescriptionUseCase: OptimizeDescriptionUseCase,
     private val saveProductDiscountUseCase: SaveProductDiscountUseCase,
+    observeFeatureFlagUseCase: ObserveFeatureFlagUseCase,
 ) : ViewModel() {
 
     private val idempotencyKey: String =
@@ -77,6 +82,12 @@ class ProductRegisterViewModel @Inject constructor(
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
     val uiEffect: SharedFlow<ProductRegisterUiEffect> = _uiEffect.asSharedFlow()
+
+    init {
+        observeFeatureFlagUseCase(FeatureFlag.ORDER_REQUESTS)
+            .onEach { enabled -> _uiState.update { it.copy(showOrderRequestsBell = enabled) } }
+            .launchIn(viewModelScope)
+    }
 
     init {
         // Opened from "Agregar": the searched name is a starting point, not something the merchant

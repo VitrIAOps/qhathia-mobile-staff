@@ -1,5 +1,7 @@
 package com.qhathia.mobile.staff.core.data.di
 
+import com.qhathia.mobile.staff.core.data.repository.DefaultFeatureFlagRepository
+import com.qhathia.mobile.staff.core.domain.repository.FeatureFlagRepository
 import com.qhathia.mobile.staff.core.domain.repository.NetworkMonitor
 import com.qhathia.mobile.staff.core.data.local.ConnectivityNetworkMonitor
 import android.content.Context
@@ -132,6 +134,10 @@ abstract class DataModule {
     abstract fun bindAccountSecurityRepository(
         impl: AccountSecurityRepositoryImpl,
     ): AccountSecurityRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindFeatureFlagRepository(impl: DefaultFeatureFlagRepository): FeatureFlagRepository
 
     @Binds
     @Singleton

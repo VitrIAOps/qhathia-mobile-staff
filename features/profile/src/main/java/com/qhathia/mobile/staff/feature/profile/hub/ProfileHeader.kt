@@ -65,7 +65,7 @@ internal fun ProfileHeader(
                     .weight(1f)
                     .semantics { heading() },
             )
-            IconButton(onClick = { onEvent(ProfileHubUiEvent.Open(ProfileDestination.ORDER_REQUESTS)) }) {
+            if (uiState.showOrderRequestsBell) IconButton(onClick = { onEvent(ProfileHubUiEvent.Open(ProfileDestination.ORDER_REQUESTS)) }) {
                 Icon(
                     painter = painterResource(CoreUiR.drawable.ic_bell),
                     contentDescription = stringResource(R.string.profile_bell_cd),

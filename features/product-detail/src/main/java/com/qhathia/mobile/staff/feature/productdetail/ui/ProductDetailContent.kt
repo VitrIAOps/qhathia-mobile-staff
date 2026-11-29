@@ -89,6 +89,7 @@ fun ProductDetailContent(
             ProductDetailHeader(
                 onBack = { onEvent(ProductDetailUiEvent.CancelRequested) },
                 onOpenOrderRequests = { onEvent(ProductDetailUiEvent.OrderRequestsRequested) },
+                showBell = uiState.showOrderRequestsBell,
                 bellEnabled = !uiState.isSaving && !uiState.isDeleting,
                 backEnabled = !uiState.isSaving && !uiState.isDeleting,
                 compact = isCompactHeight(),

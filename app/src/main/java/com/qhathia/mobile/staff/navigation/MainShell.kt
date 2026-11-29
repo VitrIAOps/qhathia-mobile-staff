@@ -72,13 +72,15 @@ import com.qhathia.mobile.staff.feature.profile.navigation.profileGraph
  * visible tray notification.
  */
 @Composable
-private fun RequestNotificationPermissionOnce() {
+private fun RequestNotificationPermissionOnce(ordersEnabled: Boolean) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
     val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { /* result intentionally ignored */ }
-    LaunchedEffect(Unit) {
+    // With Solicitudes off no order notification is ever posted, so the permission is not asked.
+    LaunchedEffect(ordersEnabled) {
+        if (!ordersEnabled) return@LaunchedEffect
         val granted = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.POST_NOTIFICATIONS,
@@ -101,6 +103,10 @@ private val topLevelDestinations = listOf(
     TopLevelDestination(PROFILE_ROUTE, R.string.nav_profile, CoreUiR.drawable.ic_nav_profile),
 )
 
+/** The bottom-bar tabs: Solicitudes only while `ORDER_REQUESTS` is on. */
+private fun visibleTopLevelDestinations(ordersEnabled: Boolean): List<TopLevelDestination> =
+    topLevelDestinations.filter { it.route != ORDER_REQUESTS_ROUTE || ordersEnabled }
+
 /**
  * Post-login app shell: a bottom navigation bar over an inner [NavHost] of the top-level
  * destinations. Inicio is the start destination — entering the app, whether from login or from a
@@ -121,7 +127,8 @@ fun MainShell(
     pendingOrderId: String? = null,
     viewModel: MainShellViewModel = hiltViewModel(),
 ) {
-    RequestNotificationPermissionOnce()
+    val ordersEnabled by viewModel.ordersEnabled.collectAsStateWithLifecycle()
+    RequestNotificationPermissionOnce(ordersEnabled)
 
     // Also fires when the shell first appears (and after unlocking), since a new observer of a
     // started lifecycle receives ON_START.
@@ -157,6 +164,11 @@ fun MainShell(
 
     LaunchedEffect(pendingDestination) {
         if (pendingDestination != DESTINATION_ORDER_REQUESTS) return@LaunchedEffect
+        // Solicitudes is off: an old order notification opens Inicio, where the merchant already is.
+        if (!ordersEnabled) {
+            onPendingDestinationConsumed()
+            return@LaunchedEffect
+        }
         switchTab(ORDER_REQUESTS_ROUTE)
         // Solicitudes may already be open, so the switch alone would not show the new order. With an
         // order id its detail opens too (F-55, S17-05).
@@ -165,7 +177,7 @@ fun MainShell(
     }
 
     // Hide the bottom navigation on non-top-level destinations (e.g. product registration).
-    val showBottomBar = topLevelDestinations.any { destination ->
+    val showBottomBar = visibleTopLevelDestinations(ordersEnabled).any { destination ->
         currentRoute?.hierarchy?.any { it.route == destination.route } == true
     }
 
@@ -175,7 +187,7 @@ fun MainShell(
             // A phone in landscape: icons only, so the list keeps the height (F-84 a).
             val compact = isCompactHeight()
             QhathiaBottomBar(compact = compact) {
-                topLevelDestinations.forEach { destination ->
+                visibleTopLevelDestinations(ordersEnabled).forEach { destination ->
                     val selected = currentRoute?.hierarchy?.any { it.route == destination.route } == true
                     val badged = destination.route == ORDER_REQUESTS_ROUTE && pendingOrderCount > 0
                     QhathiaBottomBarItem(

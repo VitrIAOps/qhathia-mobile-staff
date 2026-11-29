@@ -54,6 +54,8 @@ internal fun HomeHeader(
     merchantFirstName: String?,
     lastUpdatedAt: Instant?,
     pendingOrderCount: Int,
+    /** False while Solicitudes is off (`ORDER_REQUESTS`): no bell, so no way to reach it. */
+    showBell: Boolean,
     onOpenNotifications: () -> Unit,
     modifier: Modifier = Modifier,
     compact: Boolean = isCompactHeight(),
@@ -127,7 +129,7 @@ internal fun HomeHeader(
             }
         }
 
-        IconButton(
+        if (showBell) IconButton(
             onClick = onOpenNotifications,
             // Stated in full: clearAndSetSemantics sits before the button's own click and role and
             // would otherwise wipe them, leaving a node a screen reader cannot activate.
@@ -169,6 +171,7 @@ private fun HomeHeaderPreview() {
             merchantFirstName = "Maria",
             lastUpdatedAt = HomePreviewData.generatedAt,
             pendingOrderCount = 2,
+            showBell = true,
             onOpenNotifications = {},
         )
     }
@@ -183,6 +186,7 @@ private fun HomeHeaderCompactPreview() {
             merchantFirstName = "Maria",
             lastUpdatedAt = HomePreviewData.generatedAt,
             pendingOrderCount = 2,
+            showBell = true,
             onOpenNotifications = {},
             compact = true,
         )
@@ -198,6 +202,7 @@ private fun HomeHeaderPristinePreview() {
             merchantFirstName = null,
             lastUpdatedAt = null,
             pendingOrderCount = 0,
+            showBell = true,
             onOpenNotifications = {},
         )
     }
