@@ -1,5 +1,6 @@
 [versions]
-# App version — base (MAJOR.MINOR.PATCH). CI overrides the MINOR via -PappMinor=<run_number>.
+# App version — base (MAJOR.MINOR.PATCH). CI overrides the MINOR via -PappMinor=<run_number>,
+# and the prerelease via -PappPrerelease (beta for early-access).
 appVersion = "1.0.0"
 appPrerelease = "SNAPSHOT"
 

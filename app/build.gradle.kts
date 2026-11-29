@@ -7,13 +7,16 @@ plugins {
 }
 
 // App version — the catalog holds the base (major + prerelease); CI makes the MINOR auto-increment
-// on every push to main by passing -PappMinor=<github.run_number>. Patch stays 0 in this scheme.
+// on every CI run by passing -PappMinor=<github.run_number>. Patch stays 0 in this scheme.
 //   versionName = "<major>.<minor>.0-<appPrerelease>"
-//     · CI run 37   -> 1.37.0-SNAPSHOT
+//     · CI run 37, PR to develop      -> 1.37.0-SNAPSHOT
+//     · CI run 38, PR to early-access -> 1.38.0-beta
 //     · local build -> 1.0.0-SNAPSHOT   (no -PappMinor -> falls back to the catalog's minor)
 //   versionCode = major*1_000_000 + minor   (monotonic; safe even for large minors)
 val appSemVer = libs.versions.appVersion.get()            // appVersion, e.g. "1.0.0"
-val appPrerelease = libs.versions.appPrerelease.get()     // appPrerelease, e.g. "SNAPSHOT"
+// CI passes -PappPrerelease=beta for early-access builds; otherwise the catalog value applies.
+val appPrerelease = (project.findProperty("appPrerelease") as String?)
+    ?: libs.versions.appPrerelease.get()                 // appPrerelease, e.g. "SNAPSHOT"
 val appMajor = appSemVer.substringBefore(".").toInt()
 val appMinor = (project.findProperty("appMinor") as String?)?.toIntOrNull()
     ?: appSemVer.split(".")[1].toInt()
