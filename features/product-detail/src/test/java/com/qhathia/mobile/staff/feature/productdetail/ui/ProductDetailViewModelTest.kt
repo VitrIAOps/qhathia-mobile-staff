@@ -18,7 +18,9 @@ import com.qhathia.mobile.staff.core.domain.usecase.SaveProductDiscountUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.UpdateProductPhotosUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.UpdateProductUseCase
 import com.qhathia.mobile.staff.core.ui.component.PhotoPickResult
+import com.qhathia.mobile.staff.core.domain.usecase.ObserveFeatureFlagUseCase
 import com.qhathia.mobile.staff.core.testing.FakeCategoryRepository
+import com.qhathia.mobile.staff.core.testing.FakeFeatureFlagRepository
 import com.qhathia.mobile.staff.core.testing.FakeProductAiRepository
 import com.qhathia.mobile.staff.core.testing.FakeProductDiscountRepository
 import com.qhathia.mobile.staff.core.testing.FakeProductRepository
@@ -75,6 +77,7 @@ class ProductDetailViewModelTest {
         removeProductDiscountUseCase = RemoveProductDiscountUseCase(discountRepository),
         deleteProductUseCase = DeleteProductUseCase(productRepository),
         updateProductPhotosUseCase = UpdateProductPhotosUseCase(productRepository),
+        observeFeatureFlagUseCase = ObserveFeatureFlagUseCase(FakeFeatureFlagRepository()),
     )
 
     /** Opens the dialog, types [input] in [type] mode and applies it to the form. */

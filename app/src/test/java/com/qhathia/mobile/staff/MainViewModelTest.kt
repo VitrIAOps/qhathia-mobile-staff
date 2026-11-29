@@ -1,6 +1,9 @@
 package com.qhathia.mobile.staff
 
+import com.qhathia.mobile.staff.core.domain.model.FeatureFlag
+import com.qhathia.mobile.staff.core.domain.usecase.IsFeatureEnabledUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.PushRegistrationGate
+import com.qhathia.mobile.staff.core.testing.FakeFeatureFlagRepository
 import com.qhathia.mobile.staff.core.common.navigation.DESTINATION_ORDER_REQUESTS
 import com.qhathia.mobile.staff.core.domain.usecase.ObserveBiometricEnabledUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.ObserveSessionUseCase
@@ -36,6 +39,11 @@ class MainViewModelTest {
     private val clock = MutableClock()
     private val tokens = FakeNotificationTokenRepository()
 
+    /** Solicitudes on, so the push token is registered as before. */
+    private val ordersOn = IsFeatureEnabledUseCase(
+        FakeFeatureFlagRepository(mapOf(FeatureFlag.ORDER_REQUESTS to true)),
+    )
+
     private val network = FakeNetworkMonitor(online = true)
 
     private fun TestScope.createViewModel(
@@ -45,7 +53,7 @@ class MainViewModelTest {
         val viewModel = MainViewModel(
             observeSession = ObserveSessionUseCase(sessions),
             observeBiometricEnabled = ObserveBiometricEnabledUseCase(prefs),
-            registerPushToken = RegisterPushTokenUseCase(sessions, FakePushTokenProvider(), tokens, PushRegistrationGate()),
+            registerPushToken = RegisterPushTokenUseCase(sessions, FakePushTokenProvider(), tokens, PushRegistrationGate(), ordersOn),
             networkMonitor = network,
             clock = clock,
         )
@@ -249,6 +257,7 @@ class MainViewModelTest {
                 provider,
                 tokens,
                 PushRegistrationGate(),
+                ordersOn,
             ),
             networkMonitor = network,
             clock = clock,

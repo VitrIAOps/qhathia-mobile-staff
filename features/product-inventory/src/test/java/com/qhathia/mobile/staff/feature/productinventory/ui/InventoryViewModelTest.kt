@@ -13,7 +13,9 @@ import com.qhathia.mobile.staff.core.domain.usecase.GetCategoriesUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.GetProductDiscountUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.GetProductsUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.SaveProductDiscountUseCase
+import com.qhathia.mobile.staff.core.domain.usecase.ObserveFeatureFlagUseCase
 import com.qhathia.mobile.staff.core.testing.FakeCategoryRepository
+import com.qhathia.mobile.staff.core.testing.FakeFeatureFlagRepository
 import com.qhathia.mobile.staff.core.testing.FakeProductDiscountRepository
 import com.qhathia.mobile.staff.core.testing.FakeProductRepository
 import com.qhathia.mobile.staff.core.testing.MainDispatcherExtension
@@ -58,6 +60,7 @@ class InventoryViewModelTest {
         getProductDiscountUseCase = GetProductDiscountUseCase(discountRepository, clock),
         saveProductDiscountUseCase = SaveProductDiscountUseCase(discountRepository, clock),
         deleteProductUseCase = DeleteProductUseCase(productRepository),
+        observeFeatureFlagUseCase = ObserveFeatureFlagUseCase(FakeFeatureFlagRepository()),
     )
 
     @Test

@@ -1,5 +1,7 @@
 package com.qhathia.mobile.staff.core.domain.usecase
 
+import com.qhathia.mobile.staff.core.domain.model.FeatureFlag
+import com.qhathia.mobile.staff.core.testing.FakeFeatureFlagRepository
 import org.junit.jupiter.api.Assertions.assertTrue
 import com.qhathia.mobile.staff.core.testing.TestFixtures
 import com.qhathia.mobile.staff.core.testing.FakeSessionRepository
@@ -15,11 +17,16 @@ class RegisterPushTokenUseCaseTest {
 
     private val signedIn = FakeSessionRepository(TestFixtures.session())
 
+    /** Solicitudes on: the default for every test except the ones about the flag being off. */
+    private val ordersOn = IsFeatureEnabledUseCase(
+        FakeFeatureFlagRepository(mapOf(FeatureFlag.ORDER_REQUESTS to true)),
+    )
+
     @Test
     fun `given a token when invoked then it is registered with the backend`() = runTest {
         val provider = FakePushTokenProvider(token = "fcm-abc")
         val repository = FakeNotificationTokenRepository()
-        val useCase = RegisterPushTokenUseCase(signedIn, provider, repository, PushRegistrationGate())
+        val useCase = RegisterPushTokenUseCase(signedIn, provider, repository, PushRegistrationGate(), ordersOn)
 
         useCase(deviceLabel = "Pixel 7")
 
@@ -32,7 +39,7 @@ class RegisterPushTokenUseCaseTest {
     fun `given no token when invoked then nothing is registered`() = runTest {
         val provider = FakePushTokenProvider(token = null)
         val repository = FakeNotificationTokenRepository()
-        val useCase = RegisterPushTokenUseCase(signedIn, provider, repository, PushRegistrationGate())
+        val useCase = RegisterPushTokenUseCase(signedIn, provider, repository, PushRegistrationGate(), ordersOn)
 
         useCase()
 
@@ -45,7 +52,7 @@ class RegisterPushTokenUseCaseTest {
         val repository = FakeNotificationTokenRepository().apply {
             registerResult = Result.failure(IllegalStateException("HTTP 401"))
         }
-        val useCase = RegisterPushTokenUseCase(signedIn, provider, repository, PushRegistrationGate())
+        val useCase = RegisterPushTokenUseCase(signedIn, provider, repository, PushRegistrationGate(), ordersOn)
 
         val result = useCase() // must not throw
 
@@ -56,7 +63,32 @@ class RegisterPushTokenUseCaseTest {
     @Test
     fun `without a session nothing is sent`() = runTest {
         val repository = FakeNotificationTokenRepository()
-        val useCase = RegisterPushTokenUseCase(FakeSessionRepository(initial = null), FakePushTokenProvider(token = "fcm-abc"), repository, PushRegistrationGate())
+        val useCase = RegisterPushTokenUseCase(
+            FakeSessionRepository(initial = null),
+            FakePushTokenProvider(token = "fcm-abc"),
+            repository,
+            PushRegistrationGate(),
+            ordersOn,
+        )
+
+        val result = useCase()
+
+        assertTrue(result.isSuccess)
+        assertEquals(0, repository.registerCallCount)
+    }
+
+    @Test
+    fun `with ORDER_REQUESTS off nothing is sent and it reports success`() = runTest {
+        // Solicitudes is hidden: no token is registered, so the caller's retry stops.
+        val repository = FakeNotificationTokenRepository()
+        val ordersOff = IsFeatureEnabledUseCase(FakeFeatureFlagRepository())
+        val useCase = RegisterPushTokenUseCase(
+            signedIn,
+            FakePushTokenProvider(token = "fcm-abc"),
+            repository,
+            PushRegistrationGate(),
+            ordersOff,
+        )
 
         val result = useCase()
 
@@ -66,7 +98,7 @@ class RegisterPushTokenUseCaseTest {
 
     @Test
     fun `a successful registration reports success`() = runTest {
-        val useCase = RegisterPushTokenUseCase(signedIn, FakePushTokenProvider(token = "fcm-abc"), FakeNotificationTokenRepository(), PushRegistrationGate())
+        val useCase = RegisterPushTokenUseCase(signedIn, FakePushTokenProvider(token = "fcm-abc"), FakeNotificationTokenRepository(), PushRegistrationGate(), ordersOn)
 
         assertTrue(useCase().isSuccess)
     }
@@ -76,8 +108,8 @@ class RegisterPushTokenUseCaseTest {
         // F-47: the sign-in and FCM's new-token callback ask at the same moment.
         val repository = FakeNotificationTokenRepository().apply { registerDelayMs = 500 }
         val gate = PushRegistrationGate()
-        val fromSignIn = RegisterPushTokenUseCase(signedIn, FakePushTokenProvider(token = "fcm-abc"), repository, gate)
-        val fromNewToken = RegisterPushTokenUseCase(signedIn, FakePushTokenProvider(token = "fcm-abc"), repository, gate)
+        val fromSignIn = RegisterPushTokenUseCase(signedIn, FakePushTokenProvider(token = "fcm-abc"), repository, gate, ordersOn)
+        val fromNewToken = RegisterPushTokenUseCase(signedIn, FakePushTokenProvider(token = "fcm-abc"), repository, gate, ordersOn)
 
         val results = listOf(async { fromSignIn() }, async { fromNewToken() }).awaitAll()
 
@@ -88,7 +120,7 @@ class RegisterPushTokenUseCaseTest {
     @Test
     fun sameTokenSameUser_skipsSecondCall() = runTest {
         val repository = FakeNotificationTokenRepository()
-        val useCase = RegisterPushTokenUseCase(signedIn, FakePushTokenProvider(token = "fcm-abc"), repository, PushRegistrationGate())
+        val useCase = RegisterPushTokenUseCase(signedIn, FakePushTokenProvider(token = "fcm-abc"), repository, PushRegistrationGate(), ordersOn)
 
         useCase()
         val second = useCase()
@@ -102,7 +134,7 @@ class RegisterPushTokenUseCaseTest {
         val repository = FakeNotificationTokenRepository().apply {
             registerResult = Result.failure(IllegalStateException("offline"))
         }
-        val useCase = RegisterPushTokenUseCase(signedIn, FakePushTokenProvider(token = "fcm-abc"), repository, PushRegistrationGate())
+        val useCase = RegisterPushTokenUseCase(signedIn, FakePushTokenProvider(token = "fcm-abc"), repository, PushRegistrationGate(), ordersOn)
 
         useCase()
         repository.registerResult = Result.success(Unit)
@@ -115,7 +147,7 @@ class RegisterPushTokenUseCaseTest {
     fun rotatedToken_isRegistered() = runTest {
         val repository = FakeNotificationTokenRepository()
         val provider = FakePushTokenProvider(token = "fcm-abc")
-        val useCase = RegisterPushTokenUseCase(signedIn, provider, repository, PushRegistrationGate())
+        val useCase = RegisterPushTokenUseCase(signedIn, provider, repository, PushRegistrationGate(), ordersOn)
 
         useCase()
         provider.token = "fcm-new"
@@ -130,7 +162,7 @@ class RegisterPushTokenUseCaseTest {
         val repository = FakeNotificationTokenRepository()
         val provider = FakePushTokenProvider(token = "fcm-abc")
         val gate = PushRegistrationGate()
-        val register = RegisterPushTokenUseCase(signedIn, provider, repository, gate)
+        val register = RegisterPushTokenUseCase(signedIn, provider, repository, gate, ordersOn)
 
         register()
         UnregisterPushTokenUseCase(provider, repository, gate)()

@@ -98,6 +98,7 @@ fun ProductRegisterContent(
             ProductRegisterHeader(
                 onBack = { onEvent(ProductRegisterUiEvent.CancelRequested) },
                 onOpenOrderRequests = { onEvent(ProductRegisterUiEvent.OrderRequestsRequested) },
+                showBell = uiState.showOrderRequestsBell,
                 bellEnabled = !uiState.isSubmitting,
                 backEnabled = !uiState.isSubmitting,
                 compact = compact,

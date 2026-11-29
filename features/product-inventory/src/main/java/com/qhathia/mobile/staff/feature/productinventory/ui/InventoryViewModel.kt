@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qhathia.mobile.staff.core.domain.model.Availability
 import com.qhathia.mobile.staff.core.domain.model.Discount
+import com.qhathia.mobile.staff.core.domain.model.FeatureFlag
 import com.qhathia.mobile.staff.core.domain.model.DiscountDraft
 import com.qhathia.mobile.staff.core.domain.model.Product
 import com.qhathia.mobile.staff.core.domain.model.UpdateProductError
@@ -12,6 +13,7 @@ import com.qhathia.mobile.staff.core.domain.usecase.DeleteProductUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.GetCategoriesUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.GetProductDiscountUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.GetProductsUseCase
+import com.qhathia.mobile.staff.core.domain.usecase.ObserveFeatureFlagUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.SaveProductDiscountUseCase
 import com.qhathia.mobile.staff.feature.productinventory.R
 import com.qhathia.mobile.staff.feature.productinventory.model.InventoryUiEffect
@@ -29,6 +31,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -50,10 +54,17 @@ class InventoryViewModel @Inject constructor(
     private val getProductDiscountUseCase: GetProductDiscountUseCase,
     private val saveProductDiscountUseCase: SaveProductDiscountUseCase,
     private val deleteProductUseCase: DeleteProductUseCase,
+    observeFeatureFlagUseCase: ObserveFeatureFlagUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(InventoryUiState())
     val uiState: StateFlow<InventoryUiState> = _uiState.asStateFlow()
+
+    init {
+        observeFeatureFlagUseCase(FeatureFlag.ORDER_REQUESTS)
+            .onEach { enabled -> _uiState.update { it.copy(showOrderRequestsBell = enabled) } }
+            .launchIn(viewModelScope)
+    }
 
     private val _uiEffect = MutableSharedFlow<InventoryUiEffect>(
         extraBufferCapacity = 1,

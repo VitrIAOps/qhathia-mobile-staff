@@ -103,6 +103,7 @@ fun InventoryContent(
             InventoryHeader(
                 searchQuery = uiState.searchQuery,
                 onSearch = { onEvent(InventoryUiEvent.Search(it)) },
+                showBell = uiState.showOrderRequestsBell,
                 onOpenOrderRequests = onOpenOrderRequests,
                 compact = compact,
                 filters = { filterBar(Modifier, false) },

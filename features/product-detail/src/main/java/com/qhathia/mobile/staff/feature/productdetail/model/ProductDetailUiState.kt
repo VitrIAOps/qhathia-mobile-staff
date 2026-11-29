@@ -47,6 +47,8 @@ import java.time.Instant
  * completes. [isDeleted] marks a product loaded as deleted, which is shown instead of the form.
  */
 data class ProductDetailUiState(
+    /** `ORDER_REQUESTS`: the header bell is shown only while Solicitudes is on. */
+    val showOrderRequestsBell: Boolean = false,
     val name: String = "",
     val price: String = "",
     val quantity: String = "",

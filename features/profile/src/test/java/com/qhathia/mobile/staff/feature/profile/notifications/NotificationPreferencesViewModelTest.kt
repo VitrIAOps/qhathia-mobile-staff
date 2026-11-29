@@ -6,6 +6,8 @@ import com.qhathia.mobile.staff.core.domain.model.NotificationPreferences
 import com.qhathia.mobile.staff.core.domain.repository.NotificationPreferencesRepository
 import com.qhathia.mobile.staff.core.domain.usecase.GetNotificationPreferencesUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.SetNotificationPreferenceUseCase
+import com.qhathia.mobile.staff.core.domain.usecase.ObserveFeatureFlagUseCase
+import com.qhathia.mobile.staff.core.testing.FakeFeatureFlagRepository
 import com.qhathia.mobile.staff.core.testing.FakeNotificationPreferencesRepository
 import com.qhathia.mobile.staff.core.testing.MainDispatcherExtension
 import com.qhathia.mobile.staff.core.testing.TestFixtures
@@ -32,6 +34,7 @@ class NotificationPreferencesViewModelTest {
         NotificationPreferencesViewModel(
             getNotificationPreferencesUseCase = GetNotificationPreferencesUseCase(repo),
             setNotificationPreferenceUseCase = SetNotificationPreferenceUseCase(repo),
+            observeFeatureFlagUseCase = ObserveFeatureFlagUseCase(FakeFeatureFlagRepository()),
         )
 
     private val NotificationPreferencesViewModel.prefs: NotificationPreferences

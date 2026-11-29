@@ -71,6 +71,7 @@ internal fun HomeContent(
                 merchantFirstName = uiState.merchantFirstName,
                 lastUpdatedAt = uiState.lastUpdatedAt,
                 pendingOrderCount = uiState.pendingOrderCount,
+                showBell = uiState.showOrderRequestsBell,
                 onOpenNotifications = { onEvent(HomeUiEvent.OpenNotifications) },
             )
         }

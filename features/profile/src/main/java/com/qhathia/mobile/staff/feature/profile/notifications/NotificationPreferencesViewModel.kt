@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.qhathia.mobile.staff.core.domain.model.NotificationPreference
 import com.qhathia.mobile.staff.core.domain.model.NotificationPreferences
+import com.qhathia.mobile.staff.core.domain.model.FeatureFlag
 import com.qhathia.mobile.staff.core.domain.usecase.GetNotificationPreferencesUseCase
+import com.qhathia.mobile.staff.core.domain.usecase.ObserveFeatureFlagUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.SetNotificationPreferenceUseCase
 import com.qhathia.mobile.staff.feature.profile.common.LoadState
 import com.qhathia.mobile.staff.feature.profile.common.valueOrNull
@@ -16,6 +18,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -27,6 +31,10 @@ import javax.inject.Inject
 data class NotificationPreferencesUiState(
     val preferences: LoadState<NotificationPreferences> = LoadState.Loading,
     val saving: Set<NotificationPreference> = emptySet(),
+    /** `ORDER_REQUESTS`: the Solicitudes group is listed only while it is on. */
+    val ordersEnabled: Boolean = false,
+    /** `DEVICES`: the Tablet group is listed only while Dispositivos is on. */
+    val devicesEnabled: Boolean = false,
 )
 
 sealed interface NotificationPreferencesUiEvent {
@@ -49,10 +57,20 @@ sealed interface NotificationPreferencesUiEffect {
 class NotificationPreferencesViewModel @Inject constructor(
     private val getNotificationPreferencesUseCase: GetNotificationPreferencesUseCase,
     private val setNotificationPreferenceUseCase: SetNotificationPreferenceUseCase,
+    observeFeatureFlagUseCase: ObserveFeatureFlagUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(NotificationPreferencesUiState())
     val uiState: StateFlow<NotificationPreferencesUiState> = _uiState.asStateFlow()
+
+    init {
+        observeFeatureFlagUseCase(FeatureFlag.ORDER_REQUESTS)
+            .onEach { enabled -> _uiState.update { it.copy(ordersEnabled = enabled) } }
+            .launchIn(viewModelScope)
+        observeFeatureFlagUseCase(FeatureFlag.DEVICES)
+            .onEach { enabled -> _uiState.update { it.copy(devicesEnabled = enabled) } }
+            .launchIn(viewModelScope)
+    }
 
     private val _uiEffect = MutableSharedFlow<NotificationPreferencesUiEffect>(
         extraBufferCapacity = 1,

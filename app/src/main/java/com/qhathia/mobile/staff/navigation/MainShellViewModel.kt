@@ -2,6 +2,8 @@ package com.qhathia.mobile.staff.navigation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.qhathia.mobile.staff.core.domain.model.FeatureFlag
+import com.qhathia.mobile.staff.core.domain.usecase.ObserveFeatureFlagUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.ObservePendingOrderCountUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.NotifyOrdersChangedUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.ReconcileOrderNotificationsUseCase
@@ -31,7 +33,19 @@ class MainShellViewModel @Inject constructor(
     private val reconcileOrderNotifications: ReconcileOrderNotificationsUseCase,
     private val notifyOrdersChanged: NotifyOrdersChangedUseCase,
     private val requestShowPendingOrders: RequestShowPendingOrdersUseCase,
+    observeFeatureFlag: ObserveFeatureFlagUseCase,
 ) : ViewModel() {
+
+    /**
+     * Whether Solicitudes is on (`ORDER_REQUESTS`). Starts off, so nothing order-related runs before
+     * the flag is known.
+     */
+    val ordersEnabled: StateFlow<Boolean> = observeFeatureFlag(FeatureFlag.ORDER_REQUESTS)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = false,
+        )
 
     val pendingOrderCount: StateFlow<Int> = observePendingOrderCount()
         .stateIn(
@@ -42,11 +56,13 @@ class MainShellViewModel @Inject constructor(
 
     /** The shell reached `ON_START`: on first entry, after unlocking, or back from the background. */
     fun onForegrounded() {
+        if (!ordersEnabled.value) return
         viewModelScope.launch { reconcileOrderNotifications() }
     }
 
     /** A notification tap landed on Solicitudes: show Pendientes from the top and re-query. */
     fun onOrdersDeepLink(orderId: String? = null) {
+        if (!ordersEnabled.value) return
         requestShowPendingOrders(orderId)
         notifyOrdersChanged()
     }

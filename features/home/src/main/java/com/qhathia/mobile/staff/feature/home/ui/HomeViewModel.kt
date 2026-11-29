@@ -5,7 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.qhathia.mobile.staff.core.domain.model.SalesPeriod
 import com.qhathia.mobile.staff.core.domain.model.SalesSummary
 import com.qhathia.mobile.staff.core.domain.model.StoreSuggestions
+import com.qhathia.mobile.staff.core.domain.model.FeatureFlag
 import com.qhathia.mobile.staff.core.domain.usecase.GetSalesSuggestionsUseCase
+import com.qhathia.mobile.staff.core.domain.usecase.ObserveFeatureFlagUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.GetSalesSummaryUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.ObservePendingOrderCountUseCase
 import com.qhathia.mobile.staff.core.domain.usecase.ObserveSessionUseCase
@@ -59,7 +61,11 @@ class HomeViewModel @Inject constructor(
     private val refreshPendingOrderCountUseCase: RefreshPendingOrderCountUseCase,
     observeSessionUseCase: ObserveSessionUseCase,
     observePendingOrderCountUseCase: ObservePendingOrderCountUseCase,
+    observeFeatureFlagUseCase: ObserveFeatureFlagUseCase,
 ) : ViewModel() {
+
+    /** Whether Solicitudes is on; read by [load], which refreshes the count only then. */
+    private val ordersEnabled = MutableStateFlow(false)
 
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -82,6 +88,13 @@ class HomeViewModel @Inject constructor(
         observeSessionUseCase()
             .onEach { session ->
                 _uiState.update { it.copy(merchantFirstName = session?.user?.fullName.firstName()) }
+            }
+            .launchIn(viewModelScope)
+
+        observeFeatureFlagUseCase(FeatureFlag.ORDER_REQUESTS)
+            .onEach { enabled ->
+                ordersEnabled.value = enabled
+                _uiState.update { it.copy(showOrderRequestsBell = enabled) }
             }
             .launchIn(viewModelScope)
 
@@ -133,15 +146,15 @@ class HomeViewModel @Inject constructor(
     }
 
     /**
-     * The pending count rides along with every load, so opening Inicio is enough to make the bell
-     * and the Solicitudes tab badge current. Its outcome does not feed [LoadOutcome] — a badge that
-     * failed to refresh is not a reason to put the whole screen in the error state.
+     * With Solicitudes on, the pending count rides along with every load, so opening Inicio is enough
+     * to make the bell and the Solicitudes tab badge current. Its outcome does not feed [LoadOutcome]
+     * — a badge that failed to refresh is not a reason to put the whole screen in the error state.
+     * With `ORDER_REQUESTS` off no order request is made.
      */
     private suspend fun load(period: SalesPeriod): LoadOutcome = coroutineScope {
         val summary = async { getSalesSummaryUseCase(period) }
         val suggestions = async { getSalesSuggestionsUseCase() }
-        val pendingCount = async { refreshPendingOrderCountUseCase() }
-        pendingCount.await()
+        if (ordersEnabled.value) refreshPendingOrderCountUseCase()
         LoadOutcome(summary = summary.await(), suggestions = suggestions.await())
     }
 

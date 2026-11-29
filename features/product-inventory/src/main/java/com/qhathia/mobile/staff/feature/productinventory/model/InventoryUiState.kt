@@ -32,6 +32,8 @@ import kotlinx.collections.immutable.persistentMapOf
  * product is in pending orders; confirming again then deletes it anyway (`force`).
  */
 data class InventoryUiState(
+    /** `ORDER_REQUESTS`: the header bell is shown only while Solicitudes is on. */
+    val showOrderRequestsBell: Boolean = false,
     val loadedProducts: ImmutableList<Product> = persistentListOf(),
     val visibleProducts: ImmutableList<Product> = persistentListOf(),
     val categories: ImmutableList<Category> = persistentListOf(),

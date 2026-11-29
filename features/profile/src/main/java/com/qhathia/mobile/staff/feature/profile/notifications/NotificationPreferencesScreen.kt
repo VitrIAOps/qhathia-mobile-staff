@@ -81,6 +81,17 @@ private val Groups = listOf(
     ),
 )
 
+/**
+ * The Solicitudes and Tablet groups follow their feature flags (`ORDER_REQUESTS`, `DEVICES`); their
+ * stored values are kept while they are hidden. Every other group is always listed.
+ */
+private fun groupEnabled(group: ToggleGroup, uiState: NotificationPreferencesUiState): Boolean =
+    when (group.title) {
+        R.string.notifications_group_orders -> uiState.ordersEnabled
+        R.string.notifications_group_tablet -> uiState.devicesEnabled
+        else -> true
+    }
+
 /** Stateful Notificaciones: binds the ViewModel and shows save failures in a snackbar. */
 @Composable
 fun NotificationPreferencesScreen(
@@ -132,7 +143,9 @@ fun NotificationPreferencesContent(
                     .padding(Dimens.SpaceMd),
                 verticalArrangement = Arrangement.spacedBy(Dimens.SpaceLg),
             ) {
-                visibleGroups(preferences.value).forEach { group ->
+                visibleGroups(preferences.value)
+                    .filter { group -> groupEnabled(group, uiState) }
+                    .forEach { group ->
                     ToggleGroupSection(
                         group = group,
                         preferences = preferences.value,
