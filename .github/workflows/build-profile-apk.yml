@@ -1,15 +1,25 @@
 name: Build Profile APK
 
 # Builds the `profile` build type (non-debuggable but profileable, signed with the auto-generated
-# debug keystore) on every push to main and publishes the APK as a downloadable artifact.
+# debug keystore) and publishes the APK as a downloadable artifact.
 # The profile variant needs no signing secrets.
+#
+#   PR to develop           -> 1.N.0-SNAPSHOT
+#   PR to early-access      -> 1.N.0-beta
+#   push to main            -> 1.N.0-SNAPSHOT
+#   manual run              -> beta on early-access, SNAPSHOT on any other branch
+#
+# Do not rename this file or split it per channel: N is this workflow's run number, and a new
+# workflow would restart it at 1, lowering the versionCode.
 
 on:
+  pull_request:
+    branches: [ develop, early-access ]
   push:
     branches: [ main ]
   workflow_dispatch:
 
-# Only keep the latest build for a given ref running — cancel superseded pushes.
+# Only keep the latest build for a given ref (or PR) running — cancel superseded runs.
 concurrency:
   group: build-profile-apk-${{ github.ref }}
   cancel-in-progress: true
@@ -20,6 +30,10 @@ permissions:
 jobs:
   build-profile-apk:
     runs-on: ubuntu-latest
+
+    env:
+      # base_ref is the PR's target branch (empty outside PRs); ref covers manual runs.
+      APP_PRERELEASE: ${{ (github.base_ref == 'early-access' || github.ref == 'refs/heads/early-access') && 'beta' || 'SNAPSHOT' }}
 
     steps:
       - name: Checkout
@@ -65,14 +79,14 @@ jobs:
           fi
           echo "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json
 
-      # -PappMinor=<run_number> makes the versionName MINOR auto-increment (+1 per push to main).
+      # -PappMinor=<run_number> makes the versionName MINOR auto-increment (+1 per run).
       - name: Assemble profile APK
-        run: ./gradlew assembleProfile -PappMinor=${{ github.run_number }} --stacktrace
+        run: ./gradlew assembleProfile -PappMinor=${{ github.run_number }} -PappPrerelease="$APP_PRERELEASE" --stacktrace
 
       - name: Upload profile APK
         uses: actions/upload-artifact@v4
         with:
-          name: qhathia-staff-profile-apk
+          name: qhathia-staff-1.${{ github.run_number }}.0-${{ env.APP_PRERELEASE }}
           path: app/build/outputs/apk/profile/*.apk
           if-no-files-found: error
           retention-days: 30
